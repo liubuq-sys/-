@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>康锭斋 - 结业授证仪式</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.11.1/tsparticles.bundle.min.js"></script>
+    <style>
+        :root {
+            --gold-accent: #d4af37;
+            --glass-bg: rgba(20, 20, 30, 0.85); /* 手机上背景稍微深一点，更清晰 */
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-color: #e0e0e0;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden; /* 禁止手机页面上下回弹 */
+            font-family: 'Noto Serif SC', serif;
+            background-color: #000;
+            color: var(--text-color);
+        }
+
+        #tsparticles {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .main-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 15px; /* 手机边缘留点空隙 */
+            box-sizing: border-box;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 30px 20px; /* 调整内边距适应手机 */
+            width: 100%;
+            max-width: 500px; /* 电脑上最大500宽 */
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease-out;
+        }
+
+        .glass-card.active {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+
+        h1 { font-size: 1.8rem; margin-bottom: 15px; color: var(--gold-accent); }
+        h2 { font-size: 1.4rem; color: var(--gold-accent); }
+
+        .message-content {
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            text-align: left;
+            color: #ddd;
+            max-height: 50vh; /* 防止文字太多撑破手机屏幕 */
+            overflow-y: auto;
+        }
+
+        input[type="text"] {
+            width: 90%; /* 手机上输入框宽一点 */
+            padding: 12px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid var(--gold-accent);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+        }
+
+        .btn-gold {
+            background: linear-gradient(45deg, #d4af37, #f8d775);
+            border: none;
+            padding: 12px 40px;
+            color: #1a1a1a;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            width: 80%; /* 手机上按钮宽一点更好按 */
+            max-width: 200px;
+            touch-action: manipulation; /* 优化手机点击 */
+        }
+
+        .cert-image {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+            border: 2px solid var(--gold-accent);
+            margin-bottom: 10px;
+            /* 关键：防止手机长按时选中其他元素 */
+            -webkit-user-select: none; 
+            user-select: none;
+            pointer-events: auto;
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        /* 专门针对手机的下载按钮 */
+        .mobile-download-btn {
+            display: inline-block;
+            margin-top: 10px;
+            color: #d4af37;
+            text-decoration: underline;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* === 手机屏幕适配 (Media Queries) === */
+        @media (max-width: 600px) {
+            .glass-card {
+                padding: 25px 15px;
+            }
+            h1 { font-size: 1.5rem; }
+            .message-content { font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="tsparticles"></div>
+
+<div class="main-container">
+    
+    <div id="stage-intro" class="glass-card active">
+        <h1>结业寄语</h1>
+        <div class="message-content" id="teacherMessageContainer"></div>
+        <button class="btn-gold" onclick="nextStage('stage-intro', 'stage-input')">开启授证</button>
+    </div>
+
+    <div id="stage-input" class="glass-card">
+        <h2>请输入您的姓名</h2>
+        <p style="margin-bottom: 20px; color: #aaa; font-size: 0.9rem;">系统将匹配您的专属证书</p>
+        <input type="text" id="nameInput" placeholder="例如：张无忌" autocomplete="off">
+        <br>
+        <button class="btn-gold" onclick="findCertificate()">领取证书</button>
+        <p class="error-msg" id="errorMsg"></p>
+    </div>
+
+    <div id="stage-result" class="glass-card">
+        <h2>祝贺结业</h2>
+        
+        <img id="finalCertImg" class="cert-image" src="" alt="证书加载中...">
+        
+        <p style="color: var(--gold-accent); font-size: 0.9rem; margin: 10px 0;">
+            长按上方图片即可保存
+        </p>
+        
+        <a id="downloadLink" href="#" target="_blank" class="mobile-download-btn">
+            如果无法保存，请点这里打开原图
+        </a>
+
+        <br><br>
+        <button class="btn-gold" style="background:#444; color:#ccc; font-size: 0.9rem; padding: 8px 25px;" onclick="nextStage('stage-result', 'stage-input')">返回查询</button>
+    </div>
+
+</div>
+
+<script>
+    // ================= 配置区域 =================
+    const teacherMessage = `
+        各位康锭斋的学员：<br><br>
+        时光荏苒，学期已至尾声。在过去的这段时间里，见证了大家对知识的渴望与不懈的努力。<br><br>
+        结业不是终点，而是新旅程的起点。愿你们带着在这里收获的智慧，如这漫天星辰般，在各自的领域熠熠生辉。<br><br>
+        <div style="text-align: right; margin-top: 20px;">—— JOY老师寄语</div>
+    `;
+
+    // 数据库配置 (保留你刚才成功的设置)
+    // 记得：这里必须用简单的英文文件名，例如 zs.jpg
+    const certificateDatabase = {
+        "潘雪莉": "pxl.jpg", 
+        "吴清": "wq.jpg"
+    };
+    // ===========================================
+
+    // 初始化寄语
+    document.getElementById('teacherMessageContainer').innerHTML = teacherMessage;
+
+    function nextStage(currentId, nextId) {
+        document.getElementById(currentId).classList.remove('active');
+        // 增加一点延时，让动画更流畅
+        setTimeout(() => {
+            document.getElementById(nextId).classList.add('active');
+            if(nextId === 'stage-input') {
+                document.getElementById('nameInput').value = '';
+                // 手机上不自动聚焦，防止键盘突然弹起遮挡视线
+                // document.getElementById('nameInput').focus(); 
+            }
+        }, 500);
+    }
+
+    function findCertificate() {
+        const nameInput = document.getElementById('nameInput');
+        const errorMsg = document.getElementById('errorMsg');
+        const finalCertImg = document.getElementById('finalCertImg');
+        const downloadLink = document.getElementById('downloadLink'); // 获取下载链接
+        
+        const userName = nameInput.value.trim();
+
+        if (!userName) {
+            errorMsg.textContent = "请输入姓名";
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        if (certificateDatabase.hasOwnProperty(userName)) {
+            const imageUrl = certificateDatabase[userName];
+            
+            // 设置图片显示
+            finalCertImg.src = imageUrl;
+            
+            // 设置备用下载按钮的链接
+            downloadLink.href = imageUrl;
+
+            nextStage('stage-input', 'stage-result');
+        } else {
+            errorMsg.textContent = `未找到学员 "${userName}" 的证书，请确认姓名。`;
+            errorMsg.style.display = 'block';
+        }
+    }
+
+    // 粒子背景配置 (优化手机性能，减少粒子数)
+    tsParticles.load("tsparticles", {
+        fpsLimit: 60,
+        particles: {
+            number: { value: 80, density: { enable: true, area: 800 } }, // 手机上粒子减少一半，防止卡顿
+            color: { value: ["#ffffff", "#d4af37"] },
+            shape: { type: "circle" },
+            opacity: { value: 0.5, random: true },
+            size: { value: 3, random: true },
+            move: { enable: true, speed: 0.3, direction: "none", random: true, outModes: { default: "out" } }
+        },
+        interactivity: { events: { onHover: { enable: false }, onClick: { enable: false } } },
+        detectRetina: true,
+        background: { color: "#000" }
+    });
+</script>
+
+</body>
+</html>
